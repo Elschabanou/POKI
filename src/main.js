@@ -1,7 +1,7 @@
 import * as THREE from "https://esm.sh/three@0.158.0";
 import {OrbitControls} from "https://esm.sh/three@0.158.0/examples/jsm/controls/OrbitControls.js";
-import { GLTFLoader } from 'https://esm.sh/three@0.158.0/examples/jsm/loaders/GLTFLoader.js';
-import * as SkeletonUtils from 'https://esm.sh/three@0.158.0/examples/jsm/utils/SkeletonUtils.js';
+import {GLTFLoader} from "https://esm.sh/three@0.158.0/examples/jsm/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "https://esm.sh/three@0.158.0/examples/jsm/utils/SkeletonUtils.js";
 
 const canvas = document.createElement("canvas");
 document.body.appendChild(canvas);
@@ -151,7 +151,7 @@ window.addEventListener("keydown", (e) => handleKey(e.code, true));
 window.addEventListener("keyup", (e) => handleKey(e.code, false));
 
 // --- Multiplayer WebSocket client ---
-const WS_URL = 'ws://localhost:3001';
+const WS_URL = "ws://localhost:3001";
 let socket = null;
 let myId = null;
 const peers = {}; // id -> { mesh, targetPos, targetQuat }
@@ -167,13 +167,17 @@ function createRemoteCar(id) {
     }
   } else {
     const geom = new THREE.BoxGeometry(1.6, 0.6, 3);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xff4444 });
+    const mat = new THREE.MeshStandardMaterial({color: 0xff4444});
     mesh = new THREE.Mesh(geom, mat);
     mesh.position.y = 0.3;
   }
   mesh.userData.remote = true;
   scene.add(mesh);
-  peers[id] = { mesh, targetPos: mesh.position.clone(), targetQuat: mesh.quaternion.clone() };
+  peers[id] = {
+    mesh,
+    targetPos: mesh.position.clone(),
+    targetQuat: mesh.quaternion.clone(),
+  };
   return mesh;
 }
 
@@ -187,11 +191,15 @@ function removeRemoteCar(id) {
 
 function setupSocket() {
   socket = new WebSocket(WS_URL);
-  socket.addEventListener('open', () => console.log('ws connected'));
-  socket.addEventListener('message', (ev) => {
+  socket.addEventListener("open", () => console.log("ws connected"));
+  socket.addEventListener("message", (ev) => {
     let data;
-    try { data = JSON.parse(ev.data); } catch (e) { return; }
-    if (data.type === 'welcome') {
+    try {
+      data = JSON.parse(ev.data);
+    } catch (e) {
+      return;
+    }
+    if (data.type === "welcome") {
       myId = data.id;
       for (const pid in data.players) {
         if (pid === myId) continue;
@@ -199,25 +207,32 @@ function setupSocket() {
         const st = data.players[pid];
         setPeerState(pid, st);
       }
-    } else if (data.type === 'playerJoined') {
+    } else if (data.type === "playerJoined") {
       if (data.id !== myId) createRemoteCar(data.id);
-    } else if (data.type === 'playerLeft') {
+    } else if (data.type === "playerLeft") {
       removeRemoteCar(data.id);
-    } else if (data.type === 'state') {
+    } else if (data.type === "state") {
       const pid = data.id;
       if (pid === myId) return;
       if (!peers[pid]) createRemoteCar(pid);
       setPeerState(pid, data.state);
     }
   });
-  socket.addEventListener('close', () => console.log('ws closed'));
+  socket.addEventListener("close", () => console.log("ws closed"));
 }
 
 function setPeerState(id, state) {
   const p = peers[id];
   if (!p) return;
-  if (state.position) p.targetPos.set(state.position[0], state.position[1], state.position[2]);
-  if (state.quaternion) p.targetQuat.set(state.quaternion[0], state.quaternion[1], state.quaternion[2], state.quaternion[3]);
+  if (state.position)
+    p.targetPos.set(state.position[0], state.position[1], state.position[2]);
+  if (state.quaternion)
+    p.targetQuat.set(
+      state.quaternion[0],
+      state.quaternion[1],
+      state.quaternion[2],
+      state.quaternion[3],
+    );
 }
 
 // send local state at 10 Hz
@@ -230,7 +245,9 @@ function startSendingState() {
     const pos = car.position.toArray();
     const q = car.quaternion;
     const quat = [q.x, q.y, q.z, q.w];
-    socket.send(JSON.stringify({ type: 'state', state: { position: pos, quaternion: quat } }));
+    socket.send(
+      JSON.stringify({type: "state", state: {position: pos, quaternion: quat}}),
+    );
   }, 100);
 }
 

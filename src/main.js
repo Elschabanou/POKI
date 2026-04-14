@@ -290,7 +290,12 @@ function animate() {
       // reduce turning effectiveness when stopped
       const turnFactor =
         1 - Math.max(0, Math.abs(drive.velocity) / drive.maxSpeed) * 0.1;
-      car.rotation.y -= turnDir * drive.turnSpeed * dt * (drive.velocity >= 0 ? 1 : -1) * turnFactor;
+      car.rotation.y -=
+        turnDir *
+        drive.turnSpeed *
+        dt *
+        (drive.velocity >= 0 ? 1 : -1) *
+        turnFactor;
     }
 
     // move along local Z
@@ -316,7 +321,11 @@ function animate() {
     // base offset (behind)
     const baseLocal = new THREE.Vector3(0, 2.2, -6);
     // side offset (slightly closer and to the turning side)
-    const sideLocal = new THREE.Vector3(-steerInput * sideOffsetX, 2.2, sideOffsetZ);
+    const sideLocal = new THREE.Vector3(
+      -steerInput * sideOffsetX,
+      2.2,
+      sideOffsetZ,
+    );
     // mix local offsets
     const mixedLocal = baseLocal.clone().lerp(sideLocal, cameraTurnBlend);
     const camOffset = mixedLocal.applyQuaternion(car.quaternion);

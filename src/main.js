@@ -13,6 +13,37 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdddddd);
 
+// --- Map (environment) ---
+let map = null;
+const SHOW_DEBUG_GROUND = false; // set true to show plane/grid under the map
+const mapLoader = new GLTFLoader();
+mapLoader.load(
+  "/assets/map/map.glb",
+  (gltf) => {
+    map = gltf.scene;
+    map.traverse((n) => {
+      if (n.isMesh) {
+        n.castShadow = true;
+        n.receiveShadow = true;
+      }
+    });
+    scene.add(map);
+  },
+  undefined,
+  (error) => {
+    console.error("Fehler beim Laden der Map:", error);
+    const msg = document.createElement("div");
+    msg.style.position = "absolute";
+    msg.style.top = "16px";
+    msg.style.left = "16px";
+    msg.style.background = "rgba(255,255,255,0.9)";
+    msg.style.padding = "8px 12px";
+    msg.style.borderRadius = "4px";
+    msg.textContent = "Map konnte nicht geladen werden. Prüfe `assets/map/map.glb`.";
+    document.body.appendChild(msg);
+  },
+);
+
 // Driving state
 let car = null;
 const clock = new THREE.Clock();
@@ -66,11 +97,11 @@ const plane = new THREE.Mesh(planeGeo, planeMat);
 plane.rotation.x = -Math.PI / 2;
 plane.position.y = 0;
 plane.receiveShadow = true;
-scene.add(plane);
+if (SHOW_DEBUG_GROUND) scene.add(plane);
 
 // Grid helper
 const grid = new THREE.GridHelper(50, 50, 0x444444, 0x888888);
-scene.add(grid);
+if (SHOW_DEBUG_GROUND) scene.add(grid);
 
 // Load GLB model
 const loader = new GLTFLoader();

@@ -182,7 +182,10 @@ window.addEventListener("keydown", (e) => handleKey(e.code, true));
 window.addEventListener("keyup", (e) => handleKey(e.code, false));
 
 // --- Multiplayer WebSocket client ---
-const WS_URL = "ws://localhost:3001";
+const WS_URL = (() => {
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}/ws`;
+})();
 let socket = null;
 let myId = null;
 const peers = {}; // id -> { mesh, targetPos, targetQuat }

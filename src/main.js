@@ -65,6 +65,15 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(4, 2, 6);
 const minCameraY = 0.5; // prevent camera going under the ground plane (y=0)
 
+// Camera side-show parameters
+let cameraTurnBlend = 0; // 0 = behind, 1 = full side view
+let cameraHoldTimer = 0;
+const cameraBlendUp = 6.0;
+const cameraBlendDown = 3.0;
+const cameraHoldDuration = 0.25; // seconds to keep side view after releasing turn
+const sideOffsetX = 3.0;
+const sideOffsetZ = -4.0;
+
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.7, 0);
 controls.update();
@@ -309,13 +318,13 @@ function animate() {
       Math.min(drive.maxSpeed, drive.velocity),
     );
 
-    // turning (turn direction opposes backward movement)
-    const turnDir = (drive.keys.left ? 1 : 0) - (drive.keys.right ? 1 : 0);
+    // turning: prefer right-left ordering so left/right map correctly
+    const turnDir = (drive.keys.right ? 1 : 0) - (drive.keys.left ? 1 : 0);
     if (turnDir !== 0) {
       // reduce turning effectiveness when stopped
       const turnFactor =
         1 - Math.max(0, Math.abs(drive.velocity) / drive.maxSpeed) * 0.1;
-      car.rotation.y +=
+      car.rotation.y -=
         turnDir *
         drive.turnSpeed *
         dt *
@@ -324,12 +333,36 @@ function animate() {
     }
 
     // move along local Z
-    car.translateZ(-drive.velocity * dt);
+    car.translateZ(drive.velocity * dt);
 
-    // camera follow behind car (z negative to sit behind model forward direction)
-    const camOffset = new THREE.Vector3(0, 2.2, -6).applyQuaternion(
-      car.quaternion,
+    // camera follow logic with side-show when turning
+    const steerInput = (drive.keys.left ? 1 : 0) - (drive.keys.right ? 1 : 0); // left=1, right=-1
+    // decide blend target
+    if (steerInput !== 0 && Math.abs(drive.velocity) > 0.05) {
+      cameraTurnBlend += cameraBlendUp * dt;
+      cameraTurnBlend = Math.min(1, cameraTurnBlend);
+      cameraHoldTimer = cameraHoldDuration;
+    } else {
+      // hold then blend down
+      if (cameraHoldTimer > 0) {
+        cameraHoldTimer -= dt;
+      } else {
+        cameraTurnBlend -= cameraBlendDown * dt;
+        cameraTurnBlend = Math.max(0, cameraTurnBlend);
+      }
+    }
+
+    // base offset (behind)
+    const baseLocal = new THREE.Vector3(0, 2.2, -6);
+    // side offset (slightly closer and to the turning side)
+    const sideLocal = new THREE.Vector3(
+      -steerInput * sideOffsetX,
+      2.2,
+      sideOffsetZ,
     );
+    // mix local offsets
+    const mixedLocal = baseLocal.clone().lerp(sideLocal, cameraTurnBlend);
+    const camOffset = mixedLocal.applyQuaternion(car.quaternion);
     camera.position.copy(car.position).add(camOffset);
     // ensure camera doesn't go below the ground
     if (camera.position.y < minCameraY) camera.position.y = minCameraY;
